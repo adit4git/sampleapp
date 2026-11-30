@@ -1,0 +1,135 @@
+sequenceDiagram
+  autonumber 1
+  box rgb(240,244,248) Presentation · browser
+    actor U as Advisor
+    participant SPA as Ask Atlas UI (React SPA)
+  end
+  box rgb(246,240,252) Identity
+    participant IDP as Identity provider (OIDC, PKCE)
+  end
+  box rgb(238,246,240) Edge
+    participant AGW as Agent gateway
+  end
+  box rgb(252,246,234) Atlas agentic runtime
+    participant RT as Runtime
+    participant REG as Agent registry
+    participant AG as Ask Atlas agent (agentId)
+    participant PG as PII guard
+  end
+  box rgb(243,239,252) Model
+    participant LLM as Approved model endpoint
+  end
+  box rgb(236,244,252) Tools
+    participant MGW as MCP gateway
+    participant ENT as Entitlements service
+    participant DM as Client data MCP
+    participant RM as Program documents MCP
+    participant CT as Fee · transition · proposal tools
+  end
+  box rgb(255,255,255) Other team
+    participant CIO as CIO research service (A2A or MCP)
+  end
+  box rgb(244,244,244) Data
+    participant SVS as Serving store (MongoDB, published nightly)
+    participant SS as Lakehouse gold views (read-optimized)
+    participant OPS as Operational store (MongoDB)
+  end
+
+  Note over U,IDP: A · Sign in, once per session
+  U->>SPA: Open Atlas (static bundle served from the container platform)
+  Note right of SPA: Make code_verifier and code_challenge (S256)
+  SPA->>IDP: Redirect to /authorize with client_id, code_challenge, scopes
+  IDP->>U: Single sign-on and MFA
+  IDP-->>SPA: Redirect back with authorization code
+  SPA->>IDP: POST /token with code, code_verifier, client_id
+  IDP-->>SPA: Access token (JWT, short-lived) and refresh token, held in memory
+  
+  Note over U,SS: B · A screen loads: same agent, deterministic action, no model
+  U->>SPA: Open Whitaker · Advisory move · step 2
+  SPA->>AGW: POST /agents/{agentId}/invoke. Bearer JWT, client ID. Body - mode action, load_screen(screen, household ID, opportunity, step)
+  Note right of AGW: Validate the JWT - signature (JWKS), issuer, audience, expiry, scopes. Client ID must match the token. Rate limit.
+  alt Token missing, expired or invalid
+    AGW-->>SPA: 401, the UI refreshes the token and retries once
+  end
+  AGW->>RT: Forward with the verified identity
+  RT->>REG: Look up agentId
+  REG-->>RT: Version, model, allowed tools, action catalog, policies
+  RT->>AG: Run action load_screen
+  Note right of AG: Deterministic action. No model call, so no PII guard needed.
+  AG->>MGW: get_screen_data(household, step), transition_plan(household, budget). Token exchanged, scoped to this agent.
+  MGW->>ENT: May this advisor see this household?
+  ENT-->>MGW: Yes - own book, team or coverage
+  MGW->>DM: get_screen_data(household, step)
+  Note right of DM: Serving store collections are published after the nightly quality gates pass.
+  DM->>SVS: Read the household document - features, opportunities, evidence, stored draft with cached CIO citations
+  SVS-->>DM: Last night's snapshot, draft marked stale if inputs changed
+  DM-->>MGW: Approved fields only
+  MGW->>CT: transition_plan(household, budget), fee_estimate(household, strategy)
+  CT->>SS: Lots, cost basis, fee schedule (gold views)
+  CT-->>MGW: Years, tax per year, fee per year
+  MGW-->>AG: Results, call logged
+  AG-->>RT: Screen data
+  RT->>OPS: Save progress (step 2 opened)
+  RT-->>AGW: Response
+  AGW-->>SPA: Response
+  SPA-->>U: Step 2 panel with the transition schedule
+  
+  Note over U,PG: C · The advisor asks in the chat (same agent, chat mode)
+  U->>SPA: "What if the budget is $500K?"
+  SPA->>AGW: POST /agents/{agentId}/invoke. Bearer JWT, client ID. Body - mode chat, message, session ID, context record (IDs only)
+  AGW->>RT: Same token checks, then forward
+  RT->>OPS: Load the session history
+  RT->>AG: Start the chat turn
+  AG->>PG: Tokenize the question and context
+  PG-->>AG: Household becomes CLIENT_7, free text scanned for identifiers
+  
+  Note over AG,CIO: D · Agentic loop, until the agent has what it needs (step limit from the registry)
+  loop Each step of the loop
+    AG->>LLM: Instructions, tokenized context, results so far, tools for this step
+    LLM-->>AG: Next tool call, e.g. transition_plan(CLIENT_7, budget 500000)
+    AG->>PG: Swap tokens back to internal IDs
+    AG->>MGW: Tool call with the exchanged token
+    Note right of MGW: Same checks as in B - token, tool allowed for this agent, entitlements
+    alt Client data
+      MGW->>DM: get_positions, get_opportunity_facts(household)
+      DM->>SVS: Read the serving store
+      SVS-->>DM: Features, evidence, cached CIO citations for each flag
+      DM-->>MGW: Approved fields only
+    else Program rules (program documents MCP)
+      MGW->>RM: search("what counts toward the budget")
+      RM-->>MGW: Term sheet passages with document, version and page
+    else CIO view (the other team's service - nightly cache first)
+      MGW->>CIO: list_citations or search, only if the cached citations don't cover the question
+      CIO-->>MGW: Citations and summaries, current versions only
+    else Fee and transition (the same tools the screen used in B)
+      MGW->>CT: transition_plan(household, 500000)
+      CT->>SS: Lots, cost basis
+      CT-->>MGW: Years, tax per year
+    end
+    MGW-->>AG: Tool result
+    AG->>PG: Tokenize the result, check retrieved text for hidden instructions
+  end
+  
+  Note over U,OPS: E · Answer
+  AG->>LLM: Write the answer from the results, cite sources
+  LLM-->>AG: Answer in tokens, with citations
+  AG->>PG: Scan the answer, restore names
+  AG-->>RT: Answer, citations, next steps, trace ID
+  RT->>OPS: Save the turn and the tokenized trace (supervision, audit)
+  RT-->>AGW: Stream the answer (server-sent events)
+  AGW-->>SPA: Stream
+  SPA-->>U: Answer with citation chips
+  
+  Note over U,OPS: F · Step 3, generate the proposal (a write, so the advisor confirms)
+  AG-->>SPA: Proposes "Generate the proposal for the chosen option?"
+  U->>SPA: Confirm
+  SPA->>AGW: POST invoke, mode action, generate_proposal(household, option, budget). Bearer JWT
+  AGW->>RT: Same token checks, then forward
+  RT->>AG: Run action generate_proposal (confirmed)
+  AG->>MGW: proposal_generate(household, option, budget)
+  MGW->>CT: Generate the proposal
+  CT->>SS: Positions, trades, figures
+  CT->>OPS: Store the draft proposal
+  CT-->>MGW: Proposal document ID
+  MGW-->>AG: Proposal ready
+  AG-->>SPA: Link to the draft proposal for review

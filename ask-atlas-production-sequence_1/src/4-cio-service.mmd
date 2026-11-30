@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber 1
+  participant AG as Ask Atlas agent
+  participant MGW as MCP gateway
+  participant DM as Client data MCP
+  participant SVS as Serving store (citation cache)
+  participant CIO as CIO research service (other team)
+  Note over AG,CIO: Night - prefetch once per topic
+  AG->>MGW: list_citations(topic, as_of)
+  MGW->>CIO: Token audience = CIO service, batch identity
+  CIO-->>MGW: Citation ID, document, version, section, page, publish date, summary
+  MGW-->>AG: Results, marked untrusted
+  AG->>SVS: save_citations (through the workflow MCP)
+  Note over AG,CIO: Day - screens and flag questions use the cache
+  AG->>MGW: get_opportunity_facts(household, rule)
+  MGW->>DM: Read
+  DM->>SVS: Evidence + cached citations for the rule's topics
+  DM-->>AG: No live CIO call needed
+  Note over AG,CIO: Day - a question not tied to a flag
+  AG->>MGW: search(query)
+  MGW->>CIO: Token exchanged for the advisor, entitlements passed through
+  CIO-->>MGW: Ranked citations with summaries
+  MGW-->>AG: Results, marked untrusted and checked for hidden instructions
+  Note over CIO,SVS: When a document is superseded
+  CIO-->>SVS: Superseded notice clears the cached entry (or the nightly prefetch replaces it)

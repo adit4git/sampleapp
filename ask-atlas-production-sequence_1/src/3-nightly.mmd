@@ -1,0 +1,68 @@
+sequenceDiagram
+  autonumber 1
+  box rgb(252,246,234) Atlas agentic runtime
+    participant SCH as Scheduler
+    participant RT as Runtime
+    participant AG as Ask Atlas agent (batch mode)
+    participant PG as PII guard
+  end
+  box rgb(243,239,252) Model
+    participant LLM as Model endpoint (drafting tier)
+  end
+  box rgb(236,244,252) Tools
+    participant MGW as MCP gateway
+    participant DM as Client data MCP
+    participant WF as Workflow MCP
+  end
+  box rgb(255,255,255) Other team
+    participant CIO as CIO research service (A2A or MCP)
+  end
+  box rgb(244,244,244) Data
+    participant SVS as Serving store (MongoDB)
+    participant GOLD as Lakehouse (Atlas gold tables)
+    participant WH as Lakehouse raw and refined
+    participant SOR as Systems of record
+  end
+
+  Note over SOR,GOLD: 1 · Overnight load and the opportunity engine (data pipeline, no model)
+  SOR->>WH: Positions, lots, accounts, clients, transactions, program rules feeds
+  Note right of WH: Reconcile to source, quarantine unmapped records
+  WH->>GOLD: Facts, household features, program checks, rules → opportunity, evidence, book summary
+  Note right of GOLD: Quality gates - totals, coverage, fee tiers, sample households
+  GOLD->>SVS: Publish to new collections for the snapshot (household, evidence, book)
+  SVS->>SCH: Alias switched to the new snapshot (if any gate failed, yesterday's stays live)
+
+  Note over SCH,CIO: 2 · CIO citation prefetch, once per topic (not per household)
+  SCH->>RT: Run nightly drafting for agentId (service identity, batch scope)
+  RT->>AG: Start the batch
+  AG->>MGW: list_citations(topic) for each topic with open flags (about 60)
+  MGW->>CIO: Same, with the CIO service's token audience
+  CIO-->>MGW: Current citations and summaries
+  MGW-->>AG: Results (timeout: retry once, then keep a cached entry under 7 days old)
+  AG->>MGW: save_citations (batch only)
+  MGW->>WF: Write
+  WF->>SVS: cio_citation_cache
+
+  Note over AG,SVS: 3 · Select: meeting within 14 days or new flag with impact 3+, inputs changed, at most 10 per advisor
+  AG->>MGW: get_book(selection)
+  MGW->>DM: Bulk read (batch quota)
+  DM->>SVS: Household documents, input hashes, previous drafts
+  DM-->>MGW: Selected households (about 160,000 at full scale)
+  MGW-->>AG: Queue
+
+  Note over AG,SVS: 4 · Draft and check (about 190 in flight, 04:30-07:00)
+  loop Each selected household
+    AG->>MGW: get_household, get_opportunity_facts
+    MGW->>DM: Read
+    DM-->>MGW: Features, flags, evidence, cached citations
+    MGW-->>AG: Results
+    AG->>PG: Tokenize - household becomes a token, no identifiers
+    AG->>LLM: Draft request (cached prefix, about 9,000 tokens in)
+    LLM-->>AG: Draft in tokens with citation IDs (about 600 tokens out)
+    AG->>AG: Checks - citations in the cache, every $ and % in the request, no PII, length. Retry once, else template
+    AG->>PG: Restore names for display
+    AG->>MGW: save_draft (batch only, refuses unchecked drafts)
+    MGW->>WF: Write
+    WF->>SVS: household_draft
+  end
+  Note over AG,SVS: Drafting never delays the switch. Drafts not done by 07:00 are made on first page open.

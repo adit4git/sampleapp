@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber 62
+  box rgb(240,244,248) Presentation · browser
+    actor U as Advisor
+    participant SPA as Ask Atlas UI (React SPA)
+  end
+  box rgb(238,246,240) Edge
+    participant AGW as Agent gateway
+  end
+  box rgb(252,246,234) Atlas agentic runtime
+    participant RT as Runtime
+    participant AG as Ask Atlas agent (agentId)
+  end
+  box rgb(236,244,252) Tools
+    participant MGW as MCP gateway
+    participant CT as Fee · transition · proposal tools
+  end
+  box rgb(244,244,244) Data
+    participant SS as Lakehouse gold views (read-optimized)
+    participant OPS as Operational store (MongoDB)
+  end
+
+  Note over U,OPS: F · Step 3, generate the proposal (a write, so the advisor confirms)
+  AG-->>SPA: Proposes "Generate the proposal for the chosen option?"
+  U->>SPA: Confirm
+  SPA->>AGW: POST invoke, mode action, generate_proposal(household, option, budget). Bearer JWT
+  AGW->>RT: Same token checks, then forward
+  RT->>AG: Run action generate_proposal (confirmed)
+  AG->>MGW: proposal_generate(household, option, budget)
+  MGW->>CT: Generate the proposal
+  CT->>SS: Positions, trades, figures
+  CT->>OPS: Store the draft proposal
+  CT-->>MGW: Proposal document ID
+  MGW-->>AG: Proposal ready
+  AG-->>SPA: Link to the draft proposal for review
+

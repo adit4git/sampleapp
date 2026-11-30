@@ -1,0 +1,68 @@
+sequenceDiagram
+  autonumber 1
+  box rgb(240,244,248) Presentation · browser
+    actor U as Advisor
+    participant SPA as Ask Atlas UI (React SPA)
+  end
+  box rgb(246,240,252) Identity
+    participant IDP as Identity provider (OIDC, PKCE)
+  end
+  box rgb(238,246,240) Edge
+    participant AGW as Agent gateway
+  end
+  box rgb(252,246,234) Atlas agentic runtime
+    participant RT as Runtime
+    participant REG as Agent registry
+    participant AG as Ask Atlas agent (agentId)
+  end
+  box rgb(236,244,252) Tools
+    participant MGW as MCP gateway
+    participant ENT as Entitlements service
+    participant DM as Client data MCP
+    participant CT as Fee · transition · proposal tools
+  end
+  box rgb(244,244,244) Data
+    participant SVS as Serving store (MongoDB, published nightly)
+    participant SS as Lakehouse gold views (read-optimized)
+    participant OPS as Operational store (MongoDB)
+  end
+
+  Note over U,IDP: A · Sign in, once per session
+  U->>SPA: Open Atlas (static bundle served from the container platform)
+  Note right of SPA: Make code_verifier and code_challenge (S256)
+  SPA->>IDP: Redirect to /authorize with client_id, code_challenge, scopes
+  IDP->>U: Single sign-on and MFA
+  IDP-->>SPA: Redirect back with authorization code
+  SPA->>IDP: POST /token with code, code_verifier, client_id
+  IDP-->>SPA: Access token (JWT, short-lived) and refresh token, held in memory
+  
+  Note over U,SS: B · A screen loads: same agent, deterministic action, no model
+  U->>SPA: Open Whitaker · Advisory move · step 2
+  SPA->>AGW: POST /agents/{agentId}/invoke. Bearer JWT, client ID. Body - mode action, load_screen(screen, household ID, opportunity, step)
+  Note right of AGW: Validate the JWT - signature (JWKS), issuer, audience, expiry, scopes. Client ID must match the token. Rate limit.
+  alt Token missing, expired or invalid
+    AGW-->>SPA: 401, the UI refreshes the token and retries once
+  end
+  AGW->>RT: Forward with the verified identity
+  RT->>REG: Look up agentId
+  REG-->>RT: Version, model, allowed tools, action catalog, policies
+  RT->>AG: Run action load_screen
+  Note right of AG: Deterministic action. No model call, so no PII guard needed.
+  AG->>MGW: get_screen_data(household, step), transition_plan(household, budget). Token exchanged, scoped to this agent.
+  MGW->>ENT: May this advisor see this household?
+  ENT-->>MGW: Yes - own book, team or coverage
+  MGW->>DM: get_screen_data(household, step)
+  Note right of DM: Serving store collections are published after the nightly quality gates pass.
+  DM->>SVS: Read the household document - features, opportunities, evidence, stored draft with cached CIO citations
+  SVS-->>DM: Last night's snapshot, draft marked stale if inputs changed
+  DM-->>MGW: Approved fields only
+  MGW->>CT: transition_plan(household, budget), fee_estimate(household, strategy)
+  CT->>SS: Lots, cost basis, fee schedule (gold views)
+  CT-->>MGW: Years, tax per year, fee per year
+  MGW-->>AG: Results, call logged
+  AG-->>RT: Screen data
+  RT->>OPS: Save progress (step 2 opened)
+  RT-->>AGW: Response
+  AGW-->>SPA: Response
+  SPA-->>U: Step 2 panel with the transition schedule
+  
