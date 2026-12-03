@@ -1,0 +1,48 @@
+flowchart TB
+  ADV["Advisor<br/>React SPA"]
+  ACTN["Deterministic action path<br/>screens · workflow steps · dismiss, snooze"]
+  AG["Ask Atlas agent (chat)<br/>skills · tool calls"]
+  ENF["Shared enforcement<br/>current entitlement · calculation context · audit"]
+  ENT[("Entitlements<br/>read live")]
+  CD["Client data service"]
+  AE["Advice engine<br/>qualification · eligibility · strategy · transition · fees"]
+  WF["Workflow service<br/>states · confirmation · approvals"]
+  PD["Program documents"]
+  CIO["CIO research service<br/>(other team)"]
+  SV[("Serving store (MongoDB 1)<br/>active set: household · book · evidence<br/>drafts · citation cache")]
+  OPS[("Operational store (MongoDB 2)<br/>work items · workflows · proposals<br/>confirmations · approvals · supervisory records · traces")]
+  DS[("Detail store<br/>complete lots · restrictions · exceptions")]
+  PR[("Program rules release<br/>version in force")]
+  DOC[("Program document versions")]
+  LH[("Lakehouse<br/>snapshots · archives")]
+  DN["Proposal system (downstream)"]
+  PG["PII guard<br/>tokens only"]
+  M["Model (chat tier)"]
+  V{"Claim and citation<br/>validation"}
+  OUT["Answer on screen<br/>names restored · facts · sources"]
+  TPL["Deterministic template"]
+
+  ADV -- "screens, clicks" --> ACTN
+  ADV -- "questions" --> AG
+  ACTN --> ENF
+  AG -- "tool calls" --> ENF
+  ENF -- "read live" --> ENT
+  ENF --> CD
+  ENF --> AE
+  ENF --> WF
+  ENF --> PD
+  CD -- "read by key" --> SV
+  CD -- "live merge of work items" --> OPS
+  AE -- "full lot inventory" --> DS
+  AE -- "version in force" --> PR
+  PD --> DOC
+  WF -- "events · proposal · confirmation ·<br/>approvals · supervisory record" --> OPS
+  WF -- "submit after revalidation" --> DN
+  AG -. "only if not in the citation cache" .-> CIO
+  AG -- "typed facts" --> PG
+  PG --> M
+  M --> V
+  V -- pass --> OUT
+  V -- "fail twice" --> TPL
+  AG -- "trace" --> OPS
+  OPS -. "archive" .-> LH

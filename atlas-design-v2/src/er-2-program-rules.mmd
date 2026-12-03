@@ -1,0 +1,108 @@
+erDiagram
+  program_rules_release ||--|{ dim_program : contains
+  program_rules_release ||--|{ dim_program_guideline : contains
+  program_rules_release ||--|{ dim_fee_schedule : contains
+  program_rules_release ||--o{ dim_fee_exception : contains
+  program_rules_release ||--|{ dim_strategy : contains
+  program_rules_release ||--|{ dim_product_eligibility : contains
+  program_rules_release ||--o{ dim_overlay_rule : contains
+  dim_program ||--|{ dim_program_guideline : "governed by"
+  dim_program ||--|{ dim_fee_schedule : "priced by"
+  dim_program ||--o{ dim_fee_exception : "overridden by"
+  dim_program ||--o{ dim_product_eligibility : admits
+  program_document_version ||--o{ dim_program_guideline : "source of"
+  dim_program_guideline ||--o{ program_check : "evaluated as"
+  program_rules_release {
+    string version PK "e.g. PR-2026.11"
+    string status "draft, approved, scheduled, effective, retired"
+    date effective_from
+    string approved_by
+    string backtest_ref
+  }
+  dim_program {
+    string version PK
+    string program_id PK
+    string program_type
+    decimal min_aum
+    bool req_taxable
+    bool req_qualified
+    string fee_basis
+    string disclosures
+  }
+  dim_program_guideline {
+    string version PK
+    string guideline_id PK
+    string program_id FK
+    string check_cd
+    string expected
+    string result_if_triggered "ineligible, specialist, condition"
+    bool blocks
+    string owner
+    string doc_id FK
+    int doc_version FK
+    string doc_section
+  }
+  program_document_version {
+    string doc_id PK
+    int doc_version PK
+    string title
+    date effective_from
+    date superseded_on "nullable"
+    string content_hash "immutable"
+  }
+  dim_fee_schedule {
+    string version PK
+    string schedule_id PK
+    int tier PK
+    string program_id FK
+    decimal tier_from
+    decimal tier_to "null = no cap"
+    decimal rate
+  }
+  dim_fee_exception {
+    string version PK
+    string exception_id PK
+    string household_id
+    string program_id FK
+    string scope
+    int precedence "Q10"
+    decimal rate
+    string approved_by
+    date expires
+  }
+  dim_strategy {
+    string version PK
+    string strategy_id PK
+    string strategy_type
+    decimal min_invest
+    int manager_fee_bp
+    bool req_taxable
+    bool req_qualified
+  }
+  dim_product_eligibility {
+    string version PK
+    string security_id PK
+    string program_id PK
+    string status "eligible, watch, excluded"
+    string reason
+  }
+  dim_overlay_rule {
+    string version PK
+    string rule_id PK
+    string subject
+    string relation "requires, blocked_with"
+    string object
+  }
+  program_check {
+    string snapshot_id PK
+    string subject_id PK "household or account"
+    string guideline_id PK
+    string version FK
+    string measured
+    string expected
+    string outcome "eligible, ineligible, conditional, unknown"
+    string reason
+    string owner
+    bool blocks
+    string evidence_ref
+  }

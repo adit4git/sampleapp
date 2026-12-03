@@ -1,0 +1,96 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Data model v2</title><style>
+:root{--ink:#1d1b26;--muted:#6f6c7d;--line:#d9d6e3;--box:#f8f7fb;--band:#efedf4;
+--amber-bg:#fbf0dc;--amber-ln:#c08a2e;--moss-bg:#e6f1e6;--moss-ln:#4f8a5b;--plum-bg:#f8e9ef;--plum-ln:#8a2c5a;--sky-bg:#e8eef8;--sky-ln:#4a6fa5;
+--mono:"DejaVu Sans Mono","Menlo","Consolas",monospace;--sans:"Inter","Helvetica Neue","Arial",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font-family:var(--sans);width:1720px;padding:22px 30px 26px}
+.lbl{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:4px 0 10px}
+.row{display:grid;gap:12px;margin-bottom:12px}
+.c2{grid-template-columns:repeat(2,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}.c6{grid-template-columns:repeat(6,1fr)}.c7{grid-template-columns:repeat(7,1fr)}
+.box{background:var(--box);border:1.5px solid var(--line);border-radius:8px;padding:12px 14px 11px}
+.box b{display:block;font-size:16px;font-weight:600;margin-bottom:5px}
+.box b i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;font-weight:400}
+.box span{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.5}
+.box span u{text-decoration:none;color:var(--ink);font-weight:600}
+.sm b{font-size:14.5px}.sm span{font-size:11.5px}
+.amber{background:var(--amber-bg);border-color:var(--amber-ln)}.moss{background:var(--moss-bg);border-color:var(--moss-ln)}
+.plum{background:var(--plum-bg);border-color:var(--plum-ln)}.sky{background:var(--sky-bg);border-color:var(--sky-ln)}
+.ext{border-style:dashed;background:#fff}.pend{border-style:dashed}
+.band{background:var(--band);border:1.5px solid var(--line);border-radius:8px;padding:14px 22px;display:flex;align-items:center;gap:18px;margin-bottom:12px}
+.band.plum{background:var(--plum-bg);border-color:var(--plum-ln)}.band.moss{background:var(--moss-bg);border-color:var(--moss-ln)}
+.band .t{font-size:16.5px;font-weight:600;white-space:nowrap}.band .s{font-family:var(--mono);font-size:12.5px;color:var(--muted)}.band .grow{flex:1}
+.arrow{height:28px;display:flex;justify-content:center;margin:-2px 0 8px}
+.store{border:1.5px solid var(--line);border-radius:10px;padding:13px 15px 4px;margin-bottom:10px;background:#fcfbfd}
+.store h2{font-size:17px;font-weight:650;margin-bottom:2px}.store .sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:9px}
+.flow{display:grid;gap:0;align-items:stretch}
+.stage{display:flex;flex-direction:column;gap:8px}
+.harrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);color:var(--muted);font-size:22px}
+.note{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.6}
+.cap{font-family:var(--mono);font-size:15.5px;color:var(--muted);margin-top:14px}
+.num{font-style:normal;display:inline-block;min-width:24px;height:24px;border-radius:12px;background:#1d1b26;color:#fff;font-family:var(--mono);font-size:12px;text-align:center;line-height:24px;margin-right:8px}
+</style></head><body>
+<div class="store"><h2>Lakehouse — nightly snapshot, partitioned by snapshot and bucketed by household</h2><div class="sub">raw kept unedited · analytics, backtests and replay read here</div>
+<div class="lbl">Raw and conformed</div>
+<div class="row c6">
+ <div class="box sm "><b>raw_*<i>append-only</i></b><span><u>_load_id</u> · source rows · _row_hash</span></div>
+ <div class="box sm "><b>quarantine</b><span><u>record_key</u> · reason · value</span></div>
+ <div class="box sm "><b>dim_household</b><span><u>snapshot, household_id</u> · advisor · risk profile · taxable · qualified · mandate_id</span></div>
+ <div class="box sm "><b>dim_account</b><span><u>snapshot, account_id</u> · household · type · registration · taxable · programs · restrictions</span></div>
+ <div class="box sm "><b>dim_security</b><span><u>snapshot, security_id</u> · kind · classes · maturity · rating scale position</span></div>
+ <div class="box sm pend"><b>dim_mandate<i>new</i></b><span><u>mandate_id</u> · effective targets per account or household (Q4)</span></div>
+</div>
+<div class="lbl">Program rules — released versions (draft → approved → scheduled → effective → retired)</div>
+<div class="row c7">
+ <div class="box sm amber"><b>dim_program</b><span><u>program_id</u> · min · taxable · qualified · disclosures</span></div>
+ <div class="box sm amber"><b>dim_program_guideline</b><span><u>guideline_id</u> · check · expected · blocks · owner · source doc + section</span></div>
+ <div class="box sm amber"><b>dim_fee_schedule</b><span><u>schedule_id, tier</u> · tier_from · tier_to · rate</span></div>
+ <div class="box sm amber"><b>dim_fee_exception</b><span><u>exception_id</u> · scope · precedence · rate · approver · expiry</span></div>
+ <div class="box sm amber"><b>dim_strategy</b><span><u>strategy_id</u> · min · fee · taxable · qualified</span></div>
+ <div class="box sm amber"><b>dim_product_eligibility</b><span><u>security, program</u> · status · reason</span></div>
+ <div class="box sm amber"><b>program_document_version<i>new</i></b><span><u>doc_id, version</u> · immutable · section index</span></div>
+</div>
+<div class="lbl">Facts and features — account level added</div>
+<div class="row c6">
+ <div class="box sm sky"><b>fact_account_position<i>new</i></b><span><u>snapshot, account, security</u> · authoritative qty and value · restrictions</span></div>
+ <div class="box sm "><b>fact_lot</b><span><u>snapshot, lot_id</u> · account · qty · value · cost · term · no_basis</span></div>
+ <div class="box sm "><b>fact_household_position<i>MV</i></b><span><u>snapshot, household, security</u> · exposure (direct + look-through, one definition)</span></div>
+ <div class="box sm "><b>fact_activity</b><span><u>snapshot, household, account type</u> · trades · commissions · average balance</span></div>
+ <div class="box sm sky"><b>account_features<i>new</i></b><span><u>snapshot, account_id</u> · convertible value · eligibility inputs · cost today</span></div>
+ <div class="box sm plum"><b>household_features<i>MV</i></b><span><u>snapshot, household_id</u> · exposure share · drift vs mandate · unrealized_loss_amount · cio_misalignment · completeness</span></div>
+</div>
+<div class="lbl">Rules, checks and gold</div>
+<div class="row c6">
+ <div class="box sm "><b>rule_registry</b><span><u>rule_id, version</u> · level · restricted expression · evidence template · category · owner</span></div>
+ <div class="box sm "><b>policy_release<i>new</i></b><span><u>release_id</u> · status · approvals · effective · rollback of whole release</span></div>
+ <div class="box sm amber"><b>program_check</b><span><u>snapshot, household/account, guideline</u> · eligible · ineligible · conditional · unknown · measured · expected · blocks</span></div>
+ <div class="box sm moss"><b>opportunity</b><span><u>snapshot, household, rule</u> · amount at stake · assets evaluated · lifecycle · completeness · rank dimensions</span></div>
+ <div class="box sm moss"><b>qualification<i>new</i></b><span><u>snapshot, household, program</u> · candidate · qualified · conditional · not appropriate · unknown · economics facts</span></div>
+ <div class="box sm moss"><b>opportunity_evidence</b><span><u>snapshot, household, rule, ref</u> · typed facts with fact_id</span></div>
+</div></div>
+<div class="arrow"><svg width="14" height="28"><line x1="7" y1="0" x2="7" y2="20" stroke="#c9c5d6" stroke-width="2"/><path d="M1 18 L7 27 L13 18 Z" fill="#c9c5d6"/></svg></div>
+<div class="row" style="grid-template-columns:1.25fr 1fr .5fr">
+ <div class="store"><h2>Serving store — MongoDB cluster 1</h2><div class="sub">staged → validated → manifest → atomic activation of the whole set · previous set kept</div>
+  <div class="row c4">
+   <div class="box sm moss"><b>household</b><span><u>household_id</u> · features · program status · opportunities · top evidence</span></div>
+   <div class="box sm moss"><b>book</b><span><u>advisor or team</u> · summary · ranked work</span></div>
+   <div class="box sm moss"><b>evidence / detail</b><span><u>household, rule</u> · typed facts · display cap only</span></div>
+   <div class="box sm "><b>serving_manifest<i>new</i></b><span><u>snapshot_id</u> · collections · counts · checksums · status</span></div>
+  </div><div class="row c3">
+   <div class="box sm sky"><b>household_draft</b><span><u>household, snapshot, type</u> · context · validity · supersession</span></div>
+   <div class="box sm sky"><b>cio_citation_cache</b><span><u>topic, citation, version</u> · class · audience · validity · withdrawn</span></div>
+   <div class="box sm pend"><b>detail store</b><span><u>account, lot</u> · full inventory for calculations (option to measure)</span></div>
+  </div></div>
+ <div class="store"><h2>Operational store — MongoDB cluster 2</h2><div class="sub">live state · majority writes · tokens, not names</div>
+  <div class="row c3">
+   <div class="box sm plum"><b>work_items</b><span><u>advisor, household, rule</u> · dismissed · snoozed · in progress · notes</span></div>
+   <div class="box sm plum"><b>workflow_state<i>new</i></b><span><u>workflow_id</u> · state · revision · context</span></div>
+   <div class="box sm plum"><b>confirmations<i>new</i></b><span><u>confirmation_id</u> · single-use · bound to content hash</span></div>
+  </div><div class="row c3">
+   <div class="box sm plum"><b>approvals<i>new</i></b><span><u>approval_id</u> · type · actor · time</span></div>
+   <div class="box sm plum"><b>supervisory_records<i>new</i></b><span><u>record_id</u> · immutable · full context</span></div>
+   <div class="box sm plum"><b>sessions · traces</b><span><u>id</u> · tokens · tools · checks</span></div>
+  </div></div>
+ <div class="store ext"><h2>Other team</h2><div class="sub">A2A or MCP</div><div class="box sm ext"><b>CIO research service</b><span><u></u> · citations · summaries · content classes · withdrawal notices</span></div></div>
+</div>
+<div class="note">Every calculation result carries calculation_context: snapshot · policy release · program rules version · rule registry version · engine version · workflow revision · scenario · source manifest.</div>
+<div class="cap">Fig. 3 — Data model (v2). Blue: new account-level and drafting data · amber: program rules · green: published · plum: live state · dashed: pending decision or other team. Bold fields are keys.</div></body></html>

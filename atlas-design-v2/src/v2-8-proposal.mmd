@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor A as Advisor
+  participant SPA as React SPA
+  participant WF as Workflow service
+  participant AE as Advice engine
+  participant CS as Confirmation service
+  participant AP as Approvers
+  participant DN as Proposal system (downstream)
+  A->>SPA: Choose option and strategy
+  SPA->>WF: Move to StrategySelected (revision 7)
+  WF->>AE: Transition and fees with calculation context
+  AE-->>WF: Results bound to context
+  WF->>WF: Build proposal - content hash, revision, disclosures from templates
+  WF-->>SPA: Proposal prepared
+  A->>SPA: Confirm
+  SPA->>CS: Request confirmation (advisor session)
+  CS->>CS: Issue single-use authorization bound to advisor, household, content hash, revision, action, expiry
+  CS-->>WF: Authorization
+  WF->>WF: State = AdvisorConfirmed
+  WF->>AP: Specialist or supervisor approval if required (Q16)
+  AP-->>WF: Approval recorded
+  WF->>WF: Revalidate - entitlements now, policy and program rules version, content unchanged
+  WF->>DN: Submit
+  DN-->>WF: Accepted
+  WF->>WF: Supervisory record - full context, approvals, documents in force
+  Note over WF,CS: Any change after confirmation invalidates it. The agent can prepare, never confirm or submit.

@@ -1,0 +1,84 @@
+erDiagram
+  serving_manifest ||--|{ household : activates
+  serving_manifest ||--|{ book : activates
+  serving_manifest ||--|{ evidence : activates
+  household ||--|{ opportunity_doc : embeds
+  household ||--o| program_status : embeds
+  opportunity_doc ||--|{ top_evidence : "embeds (max 5)"
+  household ||--o{ evidence : "full rows (display cap 20)"
+  household ||--o{ household_draft : has
+  household_draft }o--o{ cio_citation_cache : cites
+  household ||--o| detail_store : "calculations read"
+  serving_manifest {
+    string _id PK "snapshot_id"
+    string status
+    json collections
+    timestamp activated_at
+  }
+  household {
+    string _id PK "household_id (shard: hashed)"
+    string advisor_id
+    string team_id
+    string snapshot_id
+    json features
+    json calculation_context
+  }
+  program_status {
+    string eligibility_status
+    string_list issues
+    decimal est_fee_rate
+    decimal est_program_fee
+    string_list eligible_strategies
+    string qualification_outcome
+  }
+  opportunity_doc {
+    string rule_id
+    string category
+    decimal amount_at_stake
+    decimal assets_evaluated
+    string lifecycle
+    json rank_dimensions
+  }
+  top_evidence {
+    string fact_id
+    string metric
+    decimal value
+    string ref_id
+  }
+  book {
+    string _id PK "advisor or team (shard key)"
+    json summary_by_rule
+    json ranked_work_first_page
+  }
+  evidence {
+    string household_id PK "shard key"
+    string rule_id PK
+    json rows "typed facts"
+  }
+  household_draft {
+    string household_id PK
+    string snapshot_id PK
+    string draft_type PK
+    string text
+    string_list fact_ids
+    string_list citation_ids
+    json calculation_context
+    string validity "valid, stale, superseded"
+    string checks
+  }
+  cio_citation_cache {
+    string topic PK
+    string citation_id PK
+    int doc_version
+    string content_class
+    string audience
+    date valid_until
+    bool withdrawn
+    string summary
+  }
+  detail_store {
+    string account_id PK
+    json lots "complete inventory"
+    json restrictions
+    json fee_exceptions
+  }

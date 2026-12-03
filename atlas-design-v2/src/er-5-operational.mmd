@@ -1,0 +1,86 @@
+erDiagram
+  work_item }o--|| workflow : "may start"
+  workflow ||--|{ workflow_event : "records"
+  workflow ||--o{ proposal : produces
+  proposal ||--o{ confirmation : "confirmed by"
+  proposal ||--o{ approval : "approved by"
+  proposal ||--o| supervisory_record : "reconstructed by"
+  session ||--|{ trace : contains
+  trace }o--o| supervisory_record : "referenced by"
+  work_item {
+    string work_item_id PK
+    string advisor_id
+    string household_id
+    string rule_id
+    string status "dismissed, snoozed, in_progress, done"
+    date until
+    decimal amount_at_action
+    string note "tokens only"
+  }
+  workflow {
+    string workflow_id PK
+    string household_id
+    string workflow_type "advisory_conversion"
+    string state "qualified ... client_signed"
+    int revision
+    json calculation_context
+    string strategy_id
+    decimal annual_budget
+  }
+  workflow_event {
+    string workflow_id PK
+    int revision PK
+    string from_state
+    string to_state
+    string actor "advisor, agent, service"
+    string invalidated "downstream items voided"
+    timestamp at
+  }
+  proposal {
+    string proposal_id PK
+    string workflow_id FK
+    int revision
+    string content_hash
+    json figures "from templates"
+    string status "prepared, confirmed, approved, submitted, signed, void"
+  }
+  confirmation {
+    string confirmation_id PK
+    string proposal_id FK
+    string advisor_id
+    string content_hash
+    int revision
+    string action
+    timestamp expires
+    bool used "single use"
+  }
+  approval {
+    string approval_id PK
+    string proposal_id FK
+    string approval_type "specialist, supervisor"
+    string actor
+    string decision
+    timestamp at
+  }
+  supervisory_record {
+    string record_id PK
+    string proposal_id FK
+    json calculation_context
+    string_list fact_ids
+    string_list document_versions
+    string_list approvals
+    string_list trace_ids
+    string hash "immutable"
+  }
+  session {
+    string session_id PK
+    string advisor_id
+    json screen_context
+  }
+  trace {
+    string trace_id PK
+    string session_id FK
+    json tools_called
+    json checks
+    string_list citation_ids
+  }

@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor A as Advisor
+  participant SPA as React SPA
+  participant RT as Ask Atlas agent (chat)
+  participant EN as Shared enforcement
+  participant DS as Domain services
+  participant PG as PII guard
+  participant M as Model (chat tier)
+  participant V as Claim validator
+  A->>SPA: "What if the gain budget is $500K?"
+  SPA->>RT: Question + screen context + calculation context
+  RT->>RT: Load the skill for this step
+  RT->>EN: transition_plan(household, strategy, 500000, scenario)
+  EN->>DS: Entitlement checked, context bound
+  DS-->>RT: Typed facts F1..Fn (metric, scope, value, snapshot, versions, source)
+  RT->>PG: Tokenize facts and question
+  PG->>M: Minimum context for the task
+  M-->>PG: Answer citing fact IDs and citation IDs
+  PG->>V: Draft answer
+  V->>V: Each claim matches its fact (metric and value) and each citation supports its sentence
+  V-->>RT: Pass (else retry once, then deterministic template)
+  RT->>PG: Restore names for display
+  RT-->>SPA: Answer, labeled what-if scenario, with facts and sources
+  RT->>EN: Trace and supervisory record (context, facts, checks)

@@ -1,0 +1,77 @@
+flowchart TB
+  SOR["<b>Systems of record</b><br/>(nightly extracts)<br/>CRM · account master · account positions · tax lots<br/>transactions (12m) · security master + fund look-through<br/>rating history · compliance lists · targets and mandates<br/>benchmarks · performance · CIO alignment inputs"]
+  PM["<b>Program management</b><br/>(released when approved)<br/>programs · guidelines · fee schedules · exceptions<br/>strategies · product eligibility · program documents"]
+  RAW[("Raw: raw_* tables by load date<br/>+ load id · row hash")]
+  Q[("quarantine")]
+  PR[("program rules release<br/>PR-2026.11 (pinned)")]
+  DOC[("program document versions<br/>(immutable)")]
+  DIM[("dim_household · dim_account ·<br/>dim_security · dim_advisor · dim_mandate")]
+  AP[("fact_account_position<br/>value of record")]
+  LOT[("fact_lot")]
+  HP[("fact_household_position<br/>exposure, one definition")]
+  ACT[("fact_activity<br/>12m, average balance")]
+  CHK[("program_check<br/>eligible · ineligible · conditional · unknown")]
+  AF[("account_features")]
+  HF[("household_features<br/>one row per household")]
+  RR[("rule_registry<br/>restricted expressions")]
+  PP[("policy release, pinned")]
+  WI[("work_items<br/>(operational store)")]
+  EV["Discover: base rules → composite rules<br/>applicability · completeness · lifecycle"]
+  QL["Qualify advisory candidates<br/>brokerage scope · eligibility · economics"]
+  GOLD[("Gold: opportunity · opportunity_evidence (typed facts) ·<br/>qualification · book_summary")]
+  G{"Quality gates"}
+  STG["Stage new collection set<br/>build indexes"]
+  VAL{"Serving validation<br/>counts · values · indexes"}
+  ACTV["Manifest ready →<br/>activate whole set (previous kept)"]
+  KEEP["Keep yesterday's set; alert"]
+  SV[("Serving store (MongoDB 1)<br/>household · book · evidence")]
+  DS[("Detail store<br/>complete lots per account")]
+  CIO["CIO research service<br/>(other team)"]
+  CC[("citation cache<br/>(serving store)")]
+  DR["Drafting: meeting prep<br/>typed facts · checks · templates"]
+  HD[("household_draft<br/>(serving store)")]
+
+  SOR --> RAW
+  RAW -. "unmapped / orphan" .-> Q
+  PM --> PR
+  PM --> DOC
+  RAW -- "map ids, effective-dated joins, one as-of date" --> DIM
+  RAW -- "positions are the value of record" --> AP
+  RAW --> LOT
+  RAW --> ACT
+  AP -- "reconcile per asset type" --> LOT
+  AP -- "sum per household × security" --> HP
+  PR --> CHK
+  AF --> CHK
+  DIM --> AF
+  AP --> AF
+  DIM --> HF
+  HP --> HF
+  LOT --> HF
+  ACT --> HF
+  CHK --> HF
+  RR --> EV
+  PP --> EV
+  HF --> EV
+  WI -- "suppression · status" --> EV
+  LOT -- "evidence templates" --> EV
+  HP -- "evidence templates" --> EV
+  EV --> QL
+  CHK --> QL
+  AF --> QL
+  EV --> GOLD
+  QL --> GOLD
+  GOLD --> G
+  G -- pass --> STG
+  G -- fail --> KEEP
+  STG --> VAL
+  VAL -- pass --> ACTV
+  VAL -- fail --> KEEP
+  ACTV --> SV
+  ACTV --> DS
+  ACTV -- "after activation" --> CIO
+  CIO -- "once per topic" --> CC
+  ACTV -- "after activation" --> DR
+  SV --> DR
+  CC --> DR
+  DR --> HD

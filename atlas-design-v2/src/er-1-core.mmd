@@ -1,0 +1,121 @@
+erDiagram
+  dim_advisor ||--o{ dim_household : "serves (effective-dated)"
+  dim_mandate |o--o{ dim_household : "applies to"
+  dim_household ||--|{ dim_account : owns
+  dim_account ||--o{ fact_account_position : holds
+  dim_security ||--o{ fact_account_position : "is"
+  fact_account_position ||--o{ fact_lot : "reconciled to"
+  dim_household ||--o{ fact_household_position : aggregates
+  dim_household ||--o{ fact_activity : "trades in"
+  dim_account ||--|| account_features : "one per snapshot"
+  dim_household ||--|| household_features : "one per snapshot"
+  dim_advisor {
+    date snapshot_date PK
+    string advisor_id PK
+    string team_id
+    int households
+  }
+  dim_household {
+    date snapshot_date PK
+    string household_id PK
+    string advisor_id FK
+    string mandate_id FK "nullable (Q4)"
+    string risk_profile
+    bool taxable
+    bool qualified
+    date next_meeting_date
+    string meeting_status
+  }
+  dim_mandate {
+    string mandate_id PK
+    string scope "account or household"
+    json targets "group weights"
+    date effective_from
+    date effective_to
+  }
+  dim_account {
+    date snapshot_date PK
+    string account_id PK
+    string household_id FK
+    string account_type "brokerage or advisory"
+    string registration
+    bool taxable
+    string_list programs
+    string_list restrictions
+  }
+  dim_security {
+    date snapshot_date PK
+    string security_id PK
+    string kind
+    string asset_class_l1
+    string asset_class_l2
+    date maturity
+    int expense_bp
+    string rating_type
+    int rating_rank "position on the rating scale"
+    int prev_rating_rank
+    date rating_changed
+  }
+  fact_account_position {
+    date snapshot_date PK
+    string account_id PK
+    string security_id PK
+    decimal qty
+    decimal price
+    decimal market_value "authoritative"
+    bool restricted
+  }
+  fact_lot {
+    date snapshot_date PK
+    string lot_id PK
+    string account_id FK
+    string security_id FK
+    decimal qty
+    decimal market_value
+    decimal cost "nullable"
+    date acquired
+    string term
+    bool no_basis
+    decimal unrealized "null when no basis"
+    bool insider
+  }
+  fact_household_position {
+    date snapshot_date PK
+    string household_id PK
+    string security_id PK
+    decimal direct_value
+    decimal lookthrough_value
+    decimal exposure "one definition"
+  }
+  fact_activity {
+    date snapshot_date PK
+    string household_id PK
+    string account_type PK
+    int trades_12m
+    decimal commissions_12m
+    decimal avg_balance_12m
+  }
+  account_features {
+    date snapshot_date PK
+    string account_id PK
+    decimal convertible_value
+    decimal cost_today
+    decimal no_basis_value
+    decimal loss_amount_taxable
+    string completeness
+  }
+  household_features {
+    date snapshot_date PK
+    string household_id PK
+    decimal aum
+    decimal top_exposure_share
+    decimal max_group_drift
+    decimal cash_excess
+    decimal unrealized_gain_amount
+    decimal unrealized_loss_amount
+    decimal downgraded_value
+    decimal maturing_value
+    int cio_misalignment
+    string eligibility_status
+    string completeness
+  }
