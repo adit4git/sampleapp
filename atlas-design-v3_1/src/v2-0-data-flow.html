@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Data stores and flow</title><style>
+:root{--ink:#1d1b26;--muted:#6f6c7d;--line:#d9d6e3;--box:#f8f7fb;--band:#efedf4;
+--amber-bg:#fbf0dc;--amber-ln:#c08a2e;--moss-bg:#e6f1e6;--moss-ln:#4f8a5b;--plum-bg:#f8e9ef;--plum-ln:#8a2c5a;--sky-bg:#e8eef8;--sky-ln:#4a6fa5;
+--mono:"DejaVu Sans Mono","Menlo","Consolas",monospace;--sans:"Inter","Helvetica Neue","Arial",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font-family:var(--sans);width:1600px;padding:22px 30px 26px}
+.lbl{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:4px 0 10px}
+.row{display:grid;gap:12px;margin-bottom:12px}
+.c2{grid-template-columns:repeat(2,1fr)}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c5{grid-template-columns:repeat(5,1fr)}.c6{grid-template-columns:repeat(6,1fr)}.c7{grid-template-columns:repeat(7,1fr)}
+.box{background:var(--box);border:1.5px solid var(--line);border-radius:8px;padding:12px 14px 11px}
+.box b{display:block;font-size:16px;font-weight:600;margin-bottom:5px}
+.box b i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;font-weight:400}
+.box span{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.5}
+.box span u{text-decoration:none;color:var(--ink);font-weight:600}
+.sm b{font-size:14.5px}.sm span{font-size:11.5px}
+.amber{background:var(--amber-bg);border-color:var(--amber-ln)}.moss{background:var(--moss-bg);border-color:var(--moss-ln)}
+.plum{background:var(--plum-bg);border-color:var(--plum-ln)}.sky{background:var(--sky-bg);border-color:var(--sky-ln)}
+.ext{border-style:dashed;background:#fff}.pend{border-style:dashed}
+.band{background:var(--band);border:1.5px solid var(--line);border-radius:8px;padding:14px 22px;display:flex;align-items:center;gap:18px;margin-bottom:12px}
+.band.plum{background:var(--plum-bg);border-color:var(--plum-ln)}.band.moss{background:var(--moss-bg);border-color:var(--moss-ln)}
+.band .t{font-size:16.5px;font-weight:600;white-space:nowrap}.band .s{font-family:var(--mono);font-size:12.5px;color:var(--muted)}.band .grow{flex:1}
+.arrow{height:28px;display:flex;justify-content:center;margin:-2px 0 8px}
+.store{border:1.5px solid var(--line);border-radius:10px;padding:13px 15px 4px;margin-bottom:10px;background:#fcfbfd}
+.store h2{font-size:17px;font-weight:650;margin-bottom:2px}.store .sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:9px}
+.flow{display:grid;gap:0;align-items:stretch}
+.stage{display:flex;flex-direction:column;gap:8px}
+.harrow{display:flex;align-items:center;justify-content:center;font-family:var(--mono);color:var(--muted);font-size:22px}
+.note{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.6}
+.cap{font-family:var(--mono);font-size:15.5px;color:var(--muted);margin-top:14px}
+.num{font-style:normal;display:inline-block;min-width:24px;height:24px;border-radius:12px;background:#1d1b26;color:#fff;font-family:var(--mono);font-size:12px;text-align:center;line-height:24px;margin-right:8px}
+</style></head><body>
+<div class="lbl">Sources</div>
+<div class="row" style="grid-template-columns:2.2fr 1.4fr 1fr">
+ <div class="box sm "><b>Systems of record</b><span>CRM · accounts · positions · tax lots · transactions · balances · planned cash flows · meetings · security master + look-through · ratings · compliance lists · targets · performance · entitlements</span></div>
+ <div class="box sm amber"><b>Program management feeds</b><span>programs · guidelines · fee schedules · exceptions · strategies · product eligibility · program documents</span></div>
+ <div class="box sm ext"><b>CIO research service</b><span>other team · A2A or MCP · citations, summaries</span></div>
+</div>
+<div class="arrow" style="height:auto;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--muted)"><svg width="14" height="26"><line x1="7" y1="0" x2="7" y2="18" stroke="#c9c5d6" stroke-width="2"/><path d="M1 16 L7 25 L13 16 Z" fill="#c9c5d6"/></svg>nightly extracts (≈02:00) · program releases when approved</div>
+<div class="store"><h2>Lakehouse — built nightly, kept per snapshot</h2><div class="sub">every table partitioned by snapshot and bucketed by household · replay, backtests and analytics read here</div>
+ <div class="row c5">
+  <div class="box sm "><b>1 · Raw</b><span>raw_* as delivered + load metadata · feed manifest · quarantine log</span></div>
+  <div class="box sm "><b>2 · Core (curated)</b><span>every feed curated · effective-dated · program rules release pinned</span></div>
+  <div class="box sm sky"><b>3 · Facts</b><span>positions (value of record, unclassified kept) · lots · owned holdings · exposure · activity</span></div>
+  <div class="box sm plum"><b>4 · Features and checks</b><span>completeness per measure · dated liquidity · program checks (4 outcomes)</span></div>
+  <div class="box sm moss"><b>5 · Evaluate → qualify → rank</b><span>rule_eval for every rule · opportunity · evidence with versions · qualification · ranked work</span></div>
+ </div>
+</div>
+<div class="arrow" style="height:auto;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--muted)"><svg width="14" height="26"><line x1="7" y1="0" x2="7" y2="18" stroke="#c9c5d6" stroke-width="2"/><path d="M1 16 L7 25 L13 16 Z" fill="#c9c5d6"/></svg>quality gates → stage every mandatory dataset → validate → manifest → activate the whole set (previous kept) → refresh saved lists</div>
+<div class="lbl">Daytime stores</div>
+<div class="row c3">
+ <div class="box sm moss"><b>Serving store — MongoDB cluster 1</b><span>household · book · evidence · drafts · citation cache · screenable fields · manifest · read-mostly, replaced nightly</span></div>
+ <div class="box sm "><b>Detail lots</b><span>complete lots per account, published with the same snapshot and manifest · read by calculations (store or API: V13)</span></div>
+ <div class="box sm plum"><b>Operational store — MongoDB cluster 2</b><span>work items · workflows · proposals · approvals · supervisory records · decision packages · chat history · saved lists · traces</span></div>
+</div>
+<div class="arrow" style="height:auto;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--muted)"><svg width="14" height="26"><line x1="7" y1="0" x2="7" y2="18" stroke="#c9c5d6" stroke-width="2"/><path d="M1 16 L7 25 L13 16 Z" fill="#c9c5d6"/></svg>reads by key · live merge of work items · writes only through the workflow service</div>
+<div class="lbl">Readers and writers</div>
+<div class="row c4">
+ <div class="box sm sky"><b>Deterministic action path</b><span>screens and workflow steps · reads serving + detail + live state · writes via workflow</span></div>
+ <div class="box sm plum"><b>Ask Atlas agent — chat</b><span>same services · typed facts · model gets tokens only · writes traces</span></div>
+ <div class="box sm plum"><b>Batch — nightly</b><span>CIO prefetch and meeting-prep drafts (staged before activation, optional) · saved-list refresh after activation</span></div>
+ <div class="box sm "><b>Supervision and analytics</b><span>routine replay from snapshots · proposals rebuilt from decision packages after retention · backtests</span></div>
+</div>
+<div class="note">Return flows: work items in the operational store feed the next night's lifecycle and are merged live at read time · supervisory records reference the snapshot, release versions and document versions they used · old supervisory records and traces are archived to the lakehouse · the model stores nothing (requirement to confirm with the model platform).</div>
+<div class="cap">Fig. 6 — Data stores and flow. Blue: facts and deterministic reads · plum: features, agent and live state · green: published data · amber: program rules · dashed: other team.</div></body></html>

@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor A as Advisor
+  participant SPA as React SPA
+  participant AP as Action path (deterministic)
+  participant EN as Shared enforcement
+  participant CD as Client data service
+  participant SV as Serving store (active set)
+  participant OP as Operational store
+  A->>SPA: Open client page
+  SPA->>AP: get_household(id) with session
+  AP->>EN: Current entitlement for advisor and household
+  EN-->>AP: Allowed (current data, not the snapshot)
+  AP->>CD: Same library as the MCP tool
+  CD->>SV: Household document from the active manifest
+  CD->>OP: Live work items for the household
+  CD-->>AP: Merged view + calculation context (snapshot, versions)
+  AP-->>SPA: Figures, opportunities with lifecycle state, stored draft if still valid
+  Note over SPA,OP: No model and no agent runtime in this path. If the runtime is down, screens still load.

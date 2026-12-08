@@ -1,0 +1,108 @@
+erDiagram
+  rule_registry ||--o{ rule_eval : "run on every household"
+  policy_release ||--o{ rule_eval : "thresholds from"
+  household_features ||--o{ rule_eval : "measured on"
+  rule_eval ||--o| opportunity : "lifecycle from"
+  opportunity ||--|{ opportunity_evidence : "backed by"
+  opportunity }o--o| qualification : "screened into"
+  program_check }o--|| qualification : informs
+  opportunity ||--o| ranked_work : "ranked after qualification"
+  opportunity }o--|| book_summary : "counted in"
+  serving_manifest ||--|{ opportunity : publishes
+  rule_registry {
+    string rule_id PK
+    int version PK
+    string change_level "parameter, composition, capability"
+    string expression "restricted language"
+    string measure "value recorded"
+    string threshold "line recorded"
+    string_list requires_feeds
+    bool requires_classification
+    string evidence_template_id
+  }
+  policy_release {
+    string release_id PK
+    string status "draft, approved, scheduled, effective, retired"
+    date effective_from
+    json values
+  }
+  household_features {
+    string snapshot_id PK
+    string household_id PK
+  }
+  rule_eval {
+    string snapshot_id PK
+    string household_id PK
+    string rule_id PK
+    int rule_version
+    string evaluation_status "flagged, not_flagged, not_applicable, feed_unavailable, not_evaluable, error"
+    decimal measured_value
+    decimal threshold_value
+    decimal amount_at_stake
+    string_list missing_dependencies
+  }
+  opportunity {
+    string snapshot_id PK
+    string household_id PK
+    string rule_id PK "one per household and rule (decided)"
+    int rule_version
+    string lifecycle "new, continuing, resolved, no_longer_eligible, data_unavailable, not_evaluable"
+    decimal amount_at_stake
+    decimal assets_evaluated
+    int impact_step
+    int urgency
+    int actionability
+    int confidence
+    decimal priority_score
+    string reason
+    json calculation_context
+  }
+  opportunity_evidence {
+    string snapshot_id PK
+    string household_id PK
+    string rule_id PK
+    string fact_id PK "metric + subject"
+    string fact_version_id "value on that night, immutable"
+    string metric
+    decimal value
+    string ref_type "lot, position, account, group, record"
+    string ref_id
+  }
+  qualification {
+    string snapshot_id PK
+    string household_id PK
+    string program_id PK
+    string outcome "qualified, conditional, not_appropriate, unknown"
+    decimal cost_today
+    decimal est_program_cost
+    json reasons
+    json calculation_context
+  }
+  program_check {
+    string snapshot_id PK
+    string subject_id PK
+    string guideline_id PK
+    string outcome
+  }
+  ranked_work {
+    string snapshot_id PK
+    string advisor_id PK
+    int rank PK
+    string household_id
+    string rule_id
+    decimal priority_score
+  }
+  book_summary {
+    string snapshot_id PK
+    string advisor_id PK
+    string rule_id PK
+    int households
+    decimal amount_at_stake "within one category only"
+    int heat_step
+  }
+  serving_manifest {
+    string snapshot_id PK
+    string status "staged, validated, ready, active, kept, retired, failed"
+    json datasets "mandatory: household, book, evidence, detail lots, screen fields"
+    json versions
+  }

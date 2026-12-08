@@ -1,0 +1,71 @@
+flowchart TB
+  SOR["<b>Systems of record</b> (nightly extracts)<br/>CRM · accounts · positions · tax lots · transactions · month-end balances<br/>security master + fund look-through · ratings · compliance lists · targets<br/>planned cash flows · meetings · performance · benchmarks · CIO house view"]
+  PM["<b>Program management</b> (released when approved)<br/>programs · guidelines · fees · exceptions · strategies · product eligibility · documents"]
+  MAN[("feed manifest<br/>arrived · missing · late · rows · critical")]
+  RAW[("Raw: raw_* by load date<br/>+ load id · row hash")]
+  Q[("quarantine (logged for review)<br/>unknown security keeps its value")]
+  PR[("program rules release (pinned)")]
+  CORE[("Core (curated): households · accounts · securities · targets<br/>planned cash flows · meetings · transactions · restrictions<br/>fund look-through · balances · performance · benchmarks · house view")]
+  AP[("fact_account_position<br/>value of record · unclassified kept")]
+  LOT[("fact_lot · reconciled")]
+  HP[("fact_household_position<br/>owned holdings")]
+  EX[("fact_household_exposure<br/>direct + look-through")]
+  ACT[("fact_activity · 12m")]
+  CHK[("program_check · four outcomes")]
+  HF[("household_features<br/>completeness per measure · dated liquidity")]
+  RR[("rule registry + policy release (pinned)")]
+  WI[("work items (operational store)")]
+  RE[("rule_eval: every household × rule<br/>status · measure · threshold · missing inputs")]
+  LC["Lifecycle + evidence<br/>typed facts with fact versions"]
+  QL["Qualify advisory candidates"]
+  RK["Rank after qualification"]
+  GOLD[("Gold: opportunity · evidence · qualification · ranked_work · book_summary")]
+  G{"Quality gates G1–G11<br/>by dataset and dependency"}
+  STG["Stage the night's set: household · book · evidence ·<br/>detail lots · screenable fields; CIO citations and drafts (optional)"]
+  VAL{"Validate every mandatory dataset"}
+  ACTV["Manifest ready → activate the whole set<br/>(previous kept)"]
+  KEEP["Keep yesterday's set; alert"]
+  SV[("Serving store")]
+  SL["Refresh saved advisor lists<br/>on the new snapshot"]
+  OPS[("ops.screen_run · screen_member")]
+
+  SOR --> MAN
+  SOR --> RAW
+  RAW -. "problems logged" .-> Q
+  PM --> PR
+  RAW -- "every feed curated" --> CORE
+  RAW -- "positions, lots" --> AP
+  CORE --> AP
+  AP --> LOT
+  AP --> HP
+  HP --> EX
+  CORE -- "look-through" --> EX
+  CORE --> ACT
+  PR --> CHK
+  CORE --> HF
+  HP --> HF
+  EX --> HF
+  LOT --> HF
+  ACT --> HF
+  CHK --> HF
+  MAN -- "which feeds arrived" --> RE
+  RR --> RE
+  HF --> RE
+  RE --> LC
+  WI -- "suppression · amount at action" --> LC
+  LC --> QL
+  CHK --> QL
+  QL --> RK
+  LC --> GOLD
+  QL --> GOLD
+  RK --> GOLD
+  GOLD --> G
+  G -- pass --> STG
+  G -- fail --> KEEP
+  STG --> VAL
+  VAL -- pass --> ACTV
+  VAL -- fail --> KEEP
+  ACTV --> SV
+  ACTV --> SL
+  SV --> SL
+  SL --> OPS

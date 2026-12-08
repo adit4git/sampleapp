@@ -1,0 +1,84 @@
+erDiagram
+  serving_manifest ||--|{ household : activates
+  serving_manifest ||--|{ book : activates
+  serving_manifest ||--|{ evidence : activates
+  serving_manifest ||--|{ detail_lot : activates
+  serving_manifest ||--|{ screen_field : activates
+  serving_manifest ||--o{ household_draft : "staged with (optional)"
+  household ||--|{ opportunity_doc : embeds
+  household ||--o| program_status : embeds
+  opportunity_doc ||--|{ top_evidence : "embeds (max 5)"
+  household ||--o{ evidence : "full rows"
+  household ||--o{ household_draft : has
+  household_draft }o--o{ cio_citation_cache : cites
+  household ||--o{ detail_lot : "calculations read"
+  serving_manifest {
+    string _id PK "snapshot_id"
+    string status
+    json datasets "counts and checksums per dataset"
+    timestamp activated_at
+  }
+  household {
+    string _id PK "household_id (shard: hashed)"
+    string advisor_id
+    string snapshot_id
+    json features
+    json calculation_context
+  }
+  program_status {
+    string eligibility_status
+    decimal est_program_fee
+    string qualification_outcome
+  }
+  opportunity_doc {
+    string rule_id
+    decimal amount_at_stake
+    string lifecycle
+    json rank_dimensions
+  }
+  top_evidence {
+    string fact_id
+    string fact_version_id
+    decimal value
+  }
+  book {
+    string _id PK "advisor or team (shard key)"
+    json summary_by_rule
+    json ranked_work
+  }
+  evidence {
+    string household_id PK "shard key"
+    string rule_id PK
+    json facts "typed facts with versions"
+  }
+  detail_lot {
+    string snapshot_id PK
+    string lot_id PK
+    string account_id
+    decimal market_value
+    decimal cost
+    bool reconciled
+  }
+  screen_field {
+    string snapshot_id PK
+    string household_id PK
+    string advisor_id
+    string field_list_version
+    json fields "published screenable fields"
+  }
+  household_draft {
+    string household_id PK
+    string snapshot_id PK
+    string draft_type PK
+    string text
+    string_list fact_version_ids
+    string_list citation_ids
+    string validity
+  }
+  cio_citation_cache {
+    string topic PK
+    string citation_id PK
+    string content_class
+    date valid_until
+    bool withdrawn
+  }

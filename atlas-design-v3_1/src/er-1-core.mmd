@@ -1,0 +1,145 @@
+erDiagram
+  feed_manifest ||--o{ dim_household : "gates the night"
+  dim_advisor ||--o{ dim_household : "serves (effective-dated)"
+  dim_mandate |o--o{ dim_household : "applies to"
+  dim_household ||--|{ dim_account : owns
+  dim_account ||--o{ fact_account_position : holds
+  dim_security |o--o{ fact_account_position : "classifies (unclassified if missing)"
+  fact_account_position ||--o{ fact_lot : "reconciled to"
+  dim_household ||--o{ fact_household_position : "owned holdings"
+  fund_lookthrough ||--o{ fact_household_exposure : "indirect"
+  fact_household_position ||--o{ fact_household_exposure : "direct"
+  dim_household ||--o{ planned_cashflow : "commits"
+  dim_household ||--o{ meeting : "meets"
+  dim_account ||--o{ transaction : "trades"
+  dim_account ||--o{ balance_month_end : "balances"
+  transaction }o--|| fact_activity : "summarised in"
+  dim_household ||--|| household_features : "one per snapshot"
+  feed_manifest {
+    date load_date PK
+    string feed PK
+    string status "arrived, missing, late"
+    int rows_delivered
+    bool critical
+  }
+  dim_advisor {
+    date snapshot_date PK
+    string advisor_id PK
+    string team_id
+    int households
+  }
+  dim_household {
+    date snapshot_date PK
+    string household_id PK
+    string advisor_id FK
+    string mandate_id FK "nullable (Q4)"
+    string risk_profile
+    bool qualified
+  }
+  dim_mandate {
+    string mandate_id PK
+    string scope "account or household"
+    json targets "group weights"
+  }
+  dim_account {
+    date snapshot_date PK
+    string account_id PK
+    string household_id FK
+    string account_type "brokerage or advisory"
+    bool taxable
+    string_list restrictions
+  }
+  dim_security {
+    date snapshot_date PK
+    string security_id PK
+    string kind
+    string group_cd
+    date maturity
+    int rating_rank
+    int prev_rating_rank
+  }
+  fund_lookthrough {
+    date snapshot_date PK
+    string fund_id PK
+    string underlying_security_id PK
+    decimal weight
+  }
+  fact_account_position {
+    date snapshot_date PK
+    string account_id PK
+    string security_id PK
+    string kind "unclassified when not in the master"
+    decimal market_value "authoritative, always kept"
+    bool lots_reconciled
+  }
+  fact_lot {
+    date snapshot_date PK
+    string lot_id PK
+    string account_id FK
+    decimal market_value
+    decimal cost "nullable"
+    string term
+    bool no_basis
+    bool reconciled
+  }
+  fact_household_position {
+    date snapshot_date PK
+    string household_id PK
+    string security_id PK
+    decimal market_value "owned, sums to assets"
+    decimal brokerage_value
+  }
+  fact_household_exposure {
+    date snapshot_date PK
+    string household_id PK
+    string security_id PK
+    decimal direct_value
+    decimal lookthrough_value
+    decimal exposure "never added to assets"
+  }
+  planned_cashflow {
+    date snapshot_date PK
+    string household_id PK
+    date flow_date PK
+    decimal amount
+    string direction
+    bool is_committed
+  }
+  meeting {
+    date snapshot_date PK
+    string meeting_id PK
+    string household_id FK
+    date meeting_date
+    string status "scheduled, cancelled, completed"
+  }
+  transaction {
+    date snapshot_date PK
+    string txn_id PK
+    string account_id FK
+    string txn_type
+    decimal commission
+  }
+  balance_month_end {
+    date month_end PK
+    string account_id PK
+    decimal balance
+  }
+  fact_activity {
+    date snapshot_date PK
+    string household_id PK
+    string account_type PK
+    decimal commissions_12m
+    decimal avg_balance_12m
+  }
+  household_features {
+    date snapshot_date PK
+    string household_id PK
+    decimal aum
+    decimal unclassified_share "completeness per measure"
+    decimal top_exposure_share
+    decimal cash_excess_uncommitted
+    decimal unfunded_commitment "dated liquidity"
+    decimal maturing_available
+    decimal cio_misalignment_pts
+    string eligibility_status
+  }
